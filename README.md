@@ -32,16 +32,28 @@ bridges over a river that flows into Ember Lake.
 - **Three ways to travel** — walk/run with stamina, drive the solar cart
   (boost with Shift), sail the skiff up the river and across the lake; each
   vehicle has its own physics, wake/dust trail and terrain rules
-- **Eight villagers** with names, homes and dialogue — a baker, a shard-hiding
-  kid, a skiff captain, a dockwright, a peak warden…
+- **Eight villagers** with names, homes and dialogue — each recognisable at a
+  glance: Tomas in chef hat and flour apron, Elder Mara with grey bun and
+  glowing staff, little Pip in a red cap, Captain Rho, goggled Jun, hooded
+  Warden Ash… Wren carries the village lantern everywhere
 - **Thorn-sprite combat** — sword swings with arcs and knockback, hearts,
-  coins, breakable clay pots, and a lantern-carried rescue if you fall
+  coins, breakable clay pots, and a lantern-carried rescue if you fall;
+  sprites differ by zone (mist, frost) and the Crystal Falls nest guards a
+  hulking violet Bramble with a thorny crown
 - **12 hidden star shards**, sunpetals, coins and a saved progress file
-- **A full day in four minutes** — dawn, noon, dusk, lamp-lit night with
-  fireflies and aurora ribbons over Ember Peak; weather rolls in (breeze, rain)
-- **Procedural everything** — terrain, river, lake, two peaks, forests,
-  houses, a turning windmill, a moored sky-balloon, a waterfall, crystals,
-  prayer flags and braziers; synthesized WebAudio bells, pickups and splashes
+- **A full day in four minutes** — dawn, noon, golden dusk, lamp-lit night
+  with fireflies and aurora ribbons over Ember Peak; weather rolls in
+  (breeze, rain), butterflies drift over the flowers, a bird flock crosses
+  the vale, and snow falls on the high peak
+- **Procedural everything** — terrain blended on smooth noise patches (no
+  checkerboard), a depth-graded river and lake with foam shorelines, cobbled
+  roads, autumn and blossom trees among the green, snow-capped pines and
+  rocks, and Ember Peak itself: a sleeping volcano whose geothermal cracks
+  glow orange through the snowfield at night. Houses with timber beams,
+  striped awnings and flower boxes, a turning windmill, a moored
+  sky-balloon, a waterfall, crystals, prayer flags and braziers; the solar
+  cart's sail bears a sun emblem, the skiff's a golden bell; synthesized
+  WebAudio bells, pickups and splashes
 - Title screen, quest tracker with distance, golden route dots and an
   objective beacon, dialogue boxes, landmark banners, pause/help/map
   overlays and a Festival of Embers ending with your run stats
