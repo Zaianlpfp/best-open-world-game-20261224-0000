@@ -1,23 +1,23 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EMBERVALE — The Sunken Bell · an open-world crossing</title>
+<title>SPORELIGHT — The Forest That Woke at Dusk · an open-world crossing</title>
 <style>
  html,body{margin:0;height:100%;overflow:hidden;background:#0b1e2e;font-family:Georgia,'Times New Roman',serif}
  #game{position:fixed;inset:0;width:100%;height:100%;display:block}
  #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style></head><body>
-<canvas id="game" aria-label="Embervale: cross an open valley on foot, by solar cart and river skiff, and ring the Sunken Bell"></canvas>
+<canvas id="game" aria-label="Sporelight: cross a glowing mushroom forest on foot, by beetle-cart and lily skiff, and wake the Heartcap"></canvas>
 <p id="status" role="status" aria-live="polite"></p>
 <script>
 'use strict';
 /* ============================================================
-   EMBERVALE — The Sunken Bell
+   SPORELIGHT — The Forest That Woke at Dusk
    A complete isometric open world in one file, no assets, no
-   network. Cross a 96x96-tile valley on foot, by solar cart
-   and by river skiff. Six linked quests, eight named
-   landmarks, a living day, weather, thorn-sprite combat,
-   twelve star shards, a route-drawn map and a bell to ring.
+   network. Cross a 96x96-tile bioluminescent mushroom forest
+   on foot, by firefly beetle-cart and by lily skiff. Six linked
+   quests, eight named landmarks, a living dusk, weather,
+   bramble-imp combat, twelve moon spores, and a Heartcap to wake.
    WASD/arrows move · Shift run · E talk / ride / sail ·
    Space or J swing · M map · H help · P pause · R restart
    ============================================================ */
@@ -33,17 +33,17 @@ function noise(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
  const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
  return lerp(lerp(hash(xi,yi),hash(xi+1,yi),u),lerp(hash(xi,yi+1),hash(xi+1,yi+1),u),v);}
 const TAU=Math.PI*2;
-/* ---------- the valley ---------- */
+/* ---------- the forest ---------- */
 const N=96;                       // world is N x N tiles
 const LANDMARKS=[
- {id:'village',name:'Lantern Village',x:33,y:53,icon:'⌂'},
- {id:'mistwood',name:'Mistwood',x:15,y:77,icon:'♣'},
- {id:'skydock',name:'Sky Dock',x:79,y:33,icon:'⚓'},
- {id:'falls',name:'Crystal Falls',x:63,y:27,icon:'◆'},
- {id:'harbor',name:'Ember Harbor',x:57,y:76,icon:'⛵'},
- {id:'bell',name:'Sunken Bell Isle',x:72,y:84,icon:'♪'},
- {id:'peak',name:'Ember Peak Shrine',x:17,y:15,icon:'▲'},
- {id:'meadow',name:'Sunpetal Meadow',x:44,y:66,icon:'✿'}];
+ {id:'village',name:'Glowcap Hollow',x:33,y:53,icon:'⌂'},
+ {id:'mistwood',name:'Velvet Understory',x:15,y:77,icon:'♣'},
+ {id:'skydock',name:'Firefly Dock',x:79,y:33,icon:'⚓'},
+ {id:'falls',name:'Prism Falls',x:63,y:27,icon:'◆'},
+ {id:'harbor',name:'Moonmilk Harbor',x:57,y:76,icon:'⛵'},
+ {id:'bell',name:'Heartcap Isle',x:72,y:84,icon:'♪'},
+ {id:'peak',name:'Mooncap Spire',x:17,y:15,icon:'▲'},
+ {id:'meadow',name:'Glowpetal Clearing',x:44,y:66,icon:'✿'}];
 const LM={};LANDMARKS.forEach(l=>LM[l.id]=l);
 const riverX=y=>50+9*Math.sin(y/13)+4*Math.sin(y/5.1);
 const ROADS=[[33,53,44,66],[44,66,57,76],[33,53,15,77],[33,53,46,50],[46,50,63,40],
@@ -53,12 +53,12 @@ function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy||1;
 function roadDist(x,y){let m=99;for(const r of ROADS)m=Math.min(m,segDist(x,y,r[0],r[1],r[2],r[3]));return m;}
 function heightAt(x,y){
  let h=1.6+2.6*noise(x/16,y/16)+1.1*noise(x/6,y/6);
- h+=13*Math.exp(-((x-17)**2+(y-15)**2)/150);          // Ember Peak
- h+=9*Math.exp(-((x-82)**2+(y-13)**2)/190);           // Frost Crown
+ h+=13*Math.exp(-((x-17)**2+(y-15)**2)/150);          // Mooncap Spire
+ h+=9*Math.exp(-((x-82)**2+(y-13)**2)/190);           // Pale Crown
  h+=5*Math.exp(-((x-12)**2+(y-40)**2)/260);           // west ridge
  const rd=Math.abs(x-riverX(y));                       // river carves down
  if(rd<5)h=lerp(-1.4,h,clamp((rd-1.6)/3.4,0,1));
- const lake=((x-72)/17)**2+((y-84)/11)**2;             // Ember Lake
+ const lake=((x-72)/17)**2+((y-84)/11)**2;             // Moonmilk Lake
  if(lake<1.6)h=lerp(-1.6,h,clamp((lake-0.75)/0.85,0,1));
  const sea=Math.max(Math.abs(x-48),Math.abs(y-48))/48; // island falloff
  if(sea>0.86)h=lerp(h,-2.2,clamp((sea-0.86)/0.14,0,1));
@@ -82,9 +82,9 @@ function tileAt(x,y){x=Math.floor(x);y=Math.floor(y);
  if(x<0||y<0||x>=N||y>=N)return{h:-2,b:'water',r:0};return TILES[y][x];}
 function groundZ(x,y){return Math.max(0,tileAt(x,y).h)*5.5;}
 /* ---------- fixed set dressing ---------- */
-const HOUSES=[[29,49,'#b8552f'],[36,48,'#2f7d8c'],[28,56,'#c98a2d'],[38,57,'#7d4a9e'],
- [32,60,'#b8552f'],[40,51,'#3f8c4f'],[54,72,'#2f7d8c'],[60,79,'#b8552f'],[76,30,'#c98a2d'],
- [82,36,'#7d4a9e'],[13,73,'#3f8c4f'],[18,81,'#b8552f']];
+const HOUSES=[[29,49,'#c73e8f'],[36,48,'#12808c'],[28,56,'#e8871e'],[38,57,'#5b4bc4'],
+ [32,60,'#c73e8f'],[40,51,'#1f9e7a'],[54,72,'#12808c'],[60,79,'#c73e8f'],[76,30,'#e8871e'],
+ [82,36,'#5b4bc4'],[13,73,'#1f9e7a'],[18,81,'#c73e8f']];
 const blocked=new Set(HOUSES.map(h=>h[0]+','+h[1]));
 [[33,50],[17,15],[72,84],[79,33]].forEach(p=>blocked.add(p[0]+','+p[1]));
 const TREES=[],ROCKS=[],FLOWERS=[],LAMPS=[],CRYSTALS=[],POTS=[];
@@ -108,38 +108,38 @@ const SHARD_SPOTS=[[20,63],[47,44],[70,52],[86,22],[8,30],[52,88],[38,20],[90,58
 const PETAL_SPOTS=[[42,64],[46,68],[44,62]];
 /* ---------- state ---------- */
 const QUESTS=[
- {t:'The Elder\'s Request',d:'Speak with Elder Mara in Lantern Village',x:34.5,y:51.5},
- {t:'Sunpetals for the Road',d:'Gather 3 sunpetals in Sunpetal Meadow',x:44,y:66},
- {t:'The Solar Delivery',d:'Drive the solar cart (E) to the Sky Dock',x:79,y:33},
- {t:'Crystal of the Falls',d:'Take the bell-crystal at Crystal Falls — mind the thorn sprites',x:63,y:27},
- {t:'Sail to the Sunken Bell',d:'Sail the skiff from Ember Harbor to Sunken Bell Isle and ring it (E)',x:72,y:84},
- {t:'The Peak Answers',d:'Climb Ember Peak and ring the shrine bell (E)',x:17,y:15},
- {t:'Festival of Embers',d:'The vale is awake. Free roam — find all 12 star shards!',x:33,y:53}];
+ {t:'The Elder\'s Request',d:'Speak with Elder Yara in Glowcap Hollow',x:34.5,y:51.5},
+ {t:'Glowpetals for the Road',d:'Gather 3 glowpetals in Glowpetal Clearing',x:44,y:66},
+ {t:'The Firefly Delivery',d:'Drive the firefly beetle-cart (E) to the Firefly Dock',x:79,y:33},
+ {t:'Heart of the Falls',d:'Take the prism-heart at Prism Falls — mind the bramble imps',x:63,y:27},
+ {t:'Sail to the Heartcap',d:'Sail the lily skiff from Moonmilk Harbor to Heartcap Isle and wake it (E)',x:72,y:84},
+ {t:'The Spire Answers',d:'Climb Mooncap Spire and ring the spire chime (E)',x:17,y:15},
+ {t:'Night of a Thousand Caps',d:'The forest is awake. Free roam — find all 12 moon spores!',x:33,y:53}];
 const NPC_DEFS=[
- {name:'Elder Mara',x:34.5,y:51.5,c:'#8e44ad',home:[34.5,51.5],
+ {name:'Elder Yara',x:34.5,y:51.5,c:'#8e44ad',home:[34.5,51.5],
   skin:'#e8b48c',hair:'#e8e4da',hat:'bun',staff:true,scale:0.96,
-  lines:['Wren! The Sunken Bell has slept a hundred years.','Gather sunpetals, take the cart east, fetch the falls-crystal, sail to the isle — then climb Ember Peak.','The whole vale is listening, child. Ring it true.']},
- {name:'Tomas the Baker',x:31,y:54,c:'#d35400',home:[31,54],
+  lines:['Noa! The Forest That Woke at Dusk has slept a hundred years, and the forest with it.','Gather glowpetals, take the beetle-cart east, fetch the prism-heart, sail to the isle — then climb Mooncap Spire.','The whole forest is listening, child. Wake it true.']},
+ {name:'Bram the Cap-Baker',x:31,y:54,c:'#d35400',home:[31,54],
   skin:'#f2c79b',hair:'#6b4226',hat:'chef',apron:true,scale:1.06,
-  lines:['Fresh ember-buns! The oven has not cooled since the bell slept.','Roads are safe enough. Thorn sprites hate a good swing — Space!']},
- {name:'Pip',x:36,y:55,c:'#16a085',home:[36,55],
+  lines:['Fresh glowcap buns! The oven has not cooled since the Heartcap slept.','Paths are safe enough. Bramble imps hate a good swing — Space!']},
+ {name:'Moth',x:36,y:55,c:'#16a085',home:[36,55],
   skin:'#c68642',hair:'#1c1410',hat:'cap',scale:0.68,
-  lines:['I hid twelve star shards all over the vale. Twelve!','One is past the Frost Crown. Bet you cannot find them all.']},
- {name:'Sella of the Mistwood',x:15,y:75,c:'#27ae60',home:[15,75],
+  lines:['I hid twelve moon spores all over the forest. Twelve!','One is past the Pale Crown. Bet you cannot find them all.']},
+ {name:'Sella of the Understory',x:15,y:75,c:'#27ae60',home:[15,75],
   skin:'#8d5524',hair:'#241a12',hat:'hood',scale:1.0,
-  lines:['The mistwood keeps its own counsel, traveller.','Fireflies at dusk, though. Worth every step.']},
- {name:'Captain Rho',x:56,y:74,c:'#2471a3',home:[56,74],
+  lines:['The understory keeps its own counsel, traveller.','The caps light up at dusk, though. Worth every step.']},
+ {name:'Captain Luma',x:56,y:74,c:'#2471a3',home:[56,74],
   skin:'#a0663a',hair:'#3a3a3a',hat:'captain',scale:1.04,
-  lines:['My skiff rides the river and the lake both. Press E and she is yours.','Mind the current near the falls, and ring that bell loud.']},
- {name:'Jun the Dockwright',x:78,y:35,c:'#b7950b',home:[78,35],
+  lines:['My lily skiff rides the river and the lake both. Press E and she is yours.','Mind the current near the falls, and wake that Heartcap loud.']},
+ {name:'Jun the Fireflywright',x:78,y:35,c:'#b7950b',home:[78,35],
   skin:'#f2c79b',hair:'#b3541e',hat:'goggles',scale:1.0,
-  lines:['Sky Dock! From here you can see the whole vale breathing.','The solar cart drinks sunlight. Fastest wheels in Embervale.']},
- {name:'Old Fen',x:63,y:30,c:'#6c3483',home:[63,30],
+  lines:['Firefly Dock! From here you can see the whole forest breathing.','The beetle-cart drinks firefly light. Fastest wheels in Sporelight.']},
+ {name:'Fen the Prism-Keeper',x:63,y:30,c:'#6c3483',home:[63,30],
   skin:'#e8b48c',hair:'#cfcfcf',hat:'straw',staff:true,scale:0.94,
-  lines:['Crystals sing when the falls run high. Hear it?','Thorn sprites nest here. Swing first, admire later.']},
- {name:'Warden Ash',x:19,y:18,c:'#922b21',home:[19,18],
+  lines:['Prisms sing when the falls run high. Hear it?','Bramble imps nest here. Swing first, admire later.']},
+ {name:'Warden Vesper',x:19,y:18,c:'#922b21',home:[19,18],
   skin:'#c68642',hair:'#14100e',hat:'hood',staff:true,scale:1.08,
-  lines:['Few climb Ember Peak. Fewer ring true.','Bring the bell\'s voice with you, and the shrine will answer.']}];
+  lines:['Few climb Mooncap Spire. Fewer ring true.','Bring the Heartcap\'s voice with you, and the spire will answer.']}];
 let S;
 function newState(){return{
  mode:'title',t:0,dayT:0.32,weather:'clear',weatherT:40,
@@ -197,7 +197,7 @@ function press(code){
  if(S.mode!=='play')return;
  if(code==='KeyE')interact();
  if(code==='Space'||code==='KeyJ')swing();}
-function startGame(){S.mode='play';banner('Lantern Village','Find Elder Mara — follow the golden route');
+function startGame(){S.mode='play';banner('Glowcap Hollow','Find Elder Yara — follow the golden route');
  toast('WASD move · Shift run · E talk / ride · Space swing · M map');sfx.quest();}
 function restart(){const keep=S.mode;S=newState();spawnFoes();S.mode='play';startGame();}
 function banner(a,b){S.banner=[a,b];S.bannerT=3.6;}
@@ -224,21 +224,21 @@ function interact(){
   if(!placed){S.px=v.x;S.py=v.y;}
   toast('You step off.');sfx.splash();return;}
  if(near(S.cart.x,S.cart.y,2.2)){S.ride='cart';sfx.ride();
-  toast('Solar cart — WASD drive, Shift boost, E step off');return;}
+  toast('Firefly beetle-cart — WASD drive, Shift boost, E step off');return;}
  if(near(S.skiff.x,S.skiff.y,2.4)){S.ride='skiff';sfx.ride();
-  toast('River skiff — WASD sail, Shift catch the wind, E step off');return;}
+  toast('Lily skiff — WASD sail, Shift catch the wind, E step off');return;}
  for(const n of S.npcs)if(near(n.x,n.y,2.1)){
-  if(n.name==='Elder Mara'&&S.quest===0)talk(n,()=>questDone(1,'Gather 3 sunpetals in the meadow, south-east'));
+  if(n.name==='Elder Yara'&&S.quest===0)talk(n,()=>questDone(1,'Gather 3 glowpetals in the clearing, south-east'));
   else talk(n);return;}
  if(S.quest===4&&near(LM.bell.x,LM.bell.y,3.2)){
   sfx.bell();burst(LM.bell.x,LM.bell.y,90,'#9be7ff',4,60);S.shake=0.5;
-  questDone(5,'The Sunken Bell rings! Now climb Ember Peak, far north-west');return;}
+  questDone(5,'The Forest That Woke at Dusk rings! Now climb Mooncap Spire, far north-west');return;}
  if(S.quest===5&&near(LM.peak.x,LM.peak.y,3.4)){
   sfx.bell();setTimeout(()=>sfx.bell(),500);S.won=true;
-  burst(S.px,S.py,140,'#ffd94d',5,70);questDone(6,'FESTIVAL OF EMBERS — the vale is awake!');
+  burst(S.px,S.py,140,'#ffd94d',5,70);questDone(6,'NIGHT OF A THOUSAND CAPS — the forest is awake!');
   S.mode='win';return;}
  if(near(LM.bell.x,LM.bell.y,3.2)||near(LM.peak.x,LM.peak.y,3.4))
-  toast('The bell is silent. It waits for the falls-crystal and the elder\'s blessing.');}
+  toast('The chimecap is asleep. It waits for the prism-heart and the elder\'s blessing.');}
 function swing(){if(S.ride||S.swingCd>0)return;S.swing=0.28;S.swingCd=0.42;sfx.swing();
  const fx=S.px+Math.cos(S.face)*1.3,fy=S.py+Math.sin(S.face)*1.3;
  for(const f of S.foes){if(f.alive&&dist(fx,fy,f.x,f.y)<1.7){
@@ -250,9 +250,9 @@ function swing(){if(S.ride||S.swingCd>0)return;S.swing=0.28;S.swingCd=0.42;sfx.s
  for(const p of POTS)if(p.alive&&dist(fx,fy,p.x,p.y)<1.5){
    p.alive=false;S.coins+=2;floater(p.x,p.y,'+2 coins');burst(p.x,p.y,12,'#e0a458',2.6,34);sfx.coin();}}
 /* ---------- save ---------- */
-function save(){try{localStorage.setItem('embervale',JSON.stringify(
+function save(){try{localStorage.setItem('sporelight',JSON.stringify(
  {quest:S.quest,coins:S.coins,shards:S.shards,shardsGot:S.shardsGot,kills:S.kills}));}catch(e){}}
-try{const sv=JSON.parse(localStorage.getItem('embervale')||'null');
+try{const sv=JSON.parse(localStorage.getItem('sporelight')||'null');
  if(sv&&sv.quest>0){S.quest=Math.min(6,sv.quest);S.coins=sv.coins||12;
   S.shards=sv.shards||0;S.shardsGot=sv.shardsGot||{};S.kills=sv.kills||0;}}catch(e){}
 /* ---------- simulation ---------- */
@@ -278,7 +278,7 @@ function update(dt){
  S.weatherT-=dt;
  if(S.weatherT<0){S.weatherT=45+Math.random()*50;
   S.weather=['clear','clear','breeze','rain'][Math.floor(Math.random()*4)];
-  if(S.weather==='rain')toast('Rain sweeps the vale…');}
+  if(S.weather==='rain')toast('Rain sweeps the forest…');}
  if(S.mode!=='play')return;
  S.playT+=dt;
  /* movement: screen axes mapped onto the isometric ground */
@@ -300,7 +300,7 @@ function update(dt){
   if(v.v>4&&Math.random()<0.55)burst(v.x-Math.cos(v.a),v.y-Math.sin(v.a),1,
     S.ride==='cart'?'#e8d9b0':'#cfeef7',0.7,10);
   if(S.quest===2&&S.ride==='cart'&&near(LM.skydock.x,LM.skydock.y,4.5))
-    questDone(3,'Delivered! The falls-crystal waits south-west of the dock');
+    questDone(3,'Delivered! The prism-heart waits south-west of the dock');
  }else{
   const running=boost&&S.stam>1&&gl>0;
   S.stam=clamp(S.stam+(running?-26:17)*dt,0,100);
@@ -312,14 +312,14 @@ function update(dt){
  /* pickups */
  PETAL_SPOTS.forEach((p,i)=>{if(S.quest===1&&!S.petalsGot[i]&&near(p[0],p[1],1.6)){
    S.petalsGot[i]=true;S.petals++;sfx.pick();burst(p[0],p[1],18,'#ffd94d',2.4,36);
-   floater(p[0],p[1],'Sunpetal '+S.petals+' / 3');
-   if(S.petals>=3)questDone(2,'Take the solar cart by the village well to the Sky Dock');}});
+   floater(p[0],p[1],'Glowpetal '+S.petals+' / 3');
+   if(S.petals>=3)questDone(2,'Take the firefly beetle-cart by the hollow well to the Firefly Dock');}});
  SHARD_SPOTS.forEach((p,i)=>{if(!S.shardsGot[i]&&near(p[0],p[1],1.7)){
    S.shardsGot[i]=true;S.shards++;S.coins+=5;sfx.pick();
-   burst(p[0],p[1],30,'#9be7ff',3,48);floater(p[0],p[1],'★ Star shard '+S.shards+' / 12','#9be7ff');save();}});
+   burst(p[0],p[1],30,'#9be7ff',3,48);floater(p[0],p[1],'★ Moon spore '+S.shards+' / 12','#9be7ff');save();}});
  if(S.quest===3&&!S.hasCrystal&&near(LM.falls.x,LM.falls.y,3)){
    S.hasCrystal=true;sfx.pick();burst(LM.falls.x,LM.falls.y,60,'#c39bff',4,56);
-   questDone(4,'Crystal in hand! Sail from Ember Harbor to the Sunken Bell');}
+   questDone(4,'Prism-heart in hand! Sail from Moonmilk Harbor to the Heartcap');}
  /* landmark discovery */
  for(const l of LANDMARKS)if(!S.discovered[l.id]&&near(l.x,l.y,6)){
    S.discovered[l.id]=true;banner(l.name,l.icon+'  landmark discovered  '+l.icon);sfx.quest();}
@@ -332,7 +332,7 @@ function update(dt){
   const d=dist(n.x,n.y,n.tx,n.ty);
   if(d>0.2){const vx=(n.tx-n.x)/d*1.1*dt,vy=(n.ty-n.y)/d*1.1*dt;
     if(passable(n.x+vx,n.y+vy,'foot')){n.x+=vx;n.y+=vy;}}}
- /* thorn sprites */
+ /* bramble imps */
  for(const f of S.foes){if(!f.alive)continue;f.phase+=dt*7;if(f.hit>0)f.hit-=dt;
   f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=0.82;f.vy*=0.82;
   const d=dist(f.x,f.y,S.px,S.py);
@@ -343,7 +343,7 @@ function update(dt){
   if(d<1.05&&S.hurt<=0&&!S.ride){S.hp--;S.hurt=1.1;S.shake=0.45;sfx.hurt();
     burst(S.px,S.py,14,'#ff8fa3',2.6,34);floater(S.px,S.py,'Ouch!','#ff9db0');
     if(S.hp<=0){S.hp=S.maxhp;S.px=33.5;S.py=55.5;S.coins=Math.max(0,S.coins-5);
-      banner('The lanterns carry you home','You wake in Lantern Village (−5 coins)');}}}
+      banner('The glowcaps carry you home','You wake in Glowcap Hollow (−5 coins)');}}}
  /* particles & floaters */
  for(const p of S.parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=90*dt;
   if(p.z<2){p.z=2;p.vz*=-0.35;}}
@@ -369,21 +369,21 @@ function proj(x,y,z){return[W/2+((x-y)-(camX-camY))*32*Z,
 function shade(hex,f){const n=parseInt(hex.slice(1),16);
  const r=clamp(((n>>16)&255)*f,0,255)|0,g=clamp(((n>>8)&255)*f,0,255)|0,b=clamp((n&255)*f,0,255)|0;
  return'rgb('+r+','+g+','+b+')';}
-const PAL={water:'#1d6f9f',sand:'#ecd9a4',path:'#c9a86a',grass:'#55a34e',meadow:'#7cc45c',
- forest:'#3c8a48',rock:'#7e7a8e',snow:'#f2f6fd'};
+const PAL={water:'#1b7f9e',sand:'#e8d8f2',path:'#b08d5f',grass:'#2e7d6b',meadow:'#3fae7c',
+ forest:'#1f5c5e',rock:'#6b5b8e',snow:'#f0e8ff'};
 // second tone per biome: tiles blend between the pair on smooth noise
 // patches (never per-tile checkerboard), so meadows drift like real ground.
-const PAL2={water:'#2b9ec4',sand:'#dfc184',path:'#b8945c',grass:'#6cb457',meadow:'#93d16e',
- forest:'#2f7340',rock:'#97889a',snow:'#d7e5f7'};
+const PAL2={water:'#35c4c9',sand:'#d9c2ec',path:'#96754c',grass:'#3a9a7d',meadow:'#5cc98f',
+ forest:'#2a7370',rock:'#8a76b8',snow:'#dccdf7'};
 function mixHex(a,b,t){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16);
  const r=Math.round(lerp(A>>16,B>>16,t)),g=Math.round(lerp((A>>8)&255,(B>>8)&255,t)),
        bl=Math.round(lerp(A&255,B&255,t));
  return'#'+((1<<24)+(r<<16)+(g<<8)+bl).toString(16).slice(1);}
 function drawSky(){const s=sunLevel();
  const g=ctx.createLinearGradient(0,0,0,H);
- g.addColorStop(0,shade('#7ec8e8',0.25+0.75*s));
- g.addColorStop(0.55,shade('#bfe6f2',0.3+0.7*s));
- g.addColorStop(1,shade('#ffe3b3',0.35+0.65*s));
+ g.addColorStop(0,shade('#5a4bb8',0.3+0.7*s));
+ g.addColorStop(0.55,shade('#7ad0d8',0.32+0.68*s));
+ g.addColorStop(1,shade('#ffd9ec',0.38+0.62*s));
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  // sun / moon
  const ang=(S.dayT-0.25)*TAU,sx=W*0.5+Math.cos(ang)*W*0.38,sy=H*0.34-Math.sin(ang)*H*0.3;
@@ -398,7 +398,7 @@ function drawSky(){const s=sunLevel();
    ctx.fillStyle='rgba(255,255,255,'+(0.35+0.6*hash(i,11)*(0.5+0.5*Math.sin(S.t*2+i)))+')';
    ctx.fillRect(x,y,2,2);}
  // far peaks, parallax
- ctx.fillStyle=shade('#5b7fa6',0.35+0.55*s);ctx.beginPath();ctx.moveTo(0,H*0.42);
+ ctx.fillStyle=shade('#4a3f78',0.4+0.6*s);ctx.beginPath();ctx.moveTo(0,H*0.42);
  for(let i=0;i<=12;i++){const x=i/12*W;
    const y=H*0.42-(0.5+hash(i,5))*H*0.2-((camX*2+i*37)%23);
    ctx.lineTo(x,y);ctx.lineTo(x+W/24,H*0.42);}
@@ -423,14 +423,14 @@ function drawTiles(){const s=sunLevel(),R=36;
   let base=mixHex(PAL[t.b],PAL2[t.b],patch);
   if(t.b==='water'){ // depth gradient + slow travelling light
     const depth=clamp(-t.h/2.2,0,1),w=0.5+0.5*Math.sin(S.t*1.6+x*0.55+y*0.8);
-    base=mixHex('#3aa7c9','#14557f',depth*0.85+w*0.12);}
-  if(t.b==='snow')base=mixHex(base,'#bcd2ee',clamp((t.h-8.4)/4,0,0.55)*patch);
-  if(t.b==='rock')base=mixHex(base,'#a98a7a',clamp(1-(t.h-6.2)/3,0,0.5)); // warm scree low down
+    base=mixHex('#35d0d8','#1b3f8e',depth*0.85+w*0.12);}
+  if(t.b==='snow')base=mixHex(base,'#c9aef2',clamp((t.h-8.4)/4,0,0.55)*patch);
+  if(t.b==='rock')base=mixHex(base,'#7a6aa8',clamp(1-(t.h-6.2)/3,0,0.5)); // warm scree low down
   const f=(0.58+0.42*s)*(0.985+t.r*0.03);
   // cliff faces toward the viewer, coloured by what they are cut from:
   // blue-shadow snow, mauve rock, warm earth under grass
   const hs=tileAt(x,y+1).h,he=tileAt(x+1,y).h;
-  const cliff=t.b==='snow'?'#93aacd':t.b==='rock'?'#5d576e':t.b==='sand'?'#c2a06b':'#7a5c3e';
+  const cliff=t.b==='snow'?'#a58fd0':t.b==='rock'?'#4c3f6e':t.b==='sand'?'#b49ad0':'#4a3a5e';
   if(t.b!=='water'&&t.h>hs+0.25){const a=proj(x,y+1,z),b=proj(x+1,y+1,z),c=proj(x+1,y+1,hs*5.5),d=proj(x,y+1,hs*5.5);
     ctx.fillStyle=shade(cliff,f*0.8);ctx.beginPath();
     ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.fill();}
@@ -450,18 +450,18 @@ function drawTiles(){const s=sunLevel(),R=36;
     ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.6;ctx.beginPath();
     ctx.moveTo(cxp[0]-9*Z,cxp[1]);ctx.lineTo(cxp[0]+7*Z,cxp[1]-2*Z);ctx.stroke();}
   if((t.b==='grass'||t.b==='meadow'||t.b==='forest')&&t.r>0.55){ // grass tufts + clover dots
-    ctx.strokeStyle=shade('#2f7d3a',f);ctx.lineWidth=1.4;ctx.beginPath();
+    ctx.strokeStyle=shade('#1f6b5e',f);ctx.lineWidth=1.4;ctx.beginPath();
     for(let i=-1;i<2;i++){const gx=cxp[0]+(hash(x+i,y)-0.5)*30*Z,gy=cxp[1]+(hash(y,x+i)-0.5)*14*Z;
       ctx.moveTo(gx,gy+3*Z);ctx.lineTo(gx+2*Z,gy-5*Z);}ctx.stroke();
     if(t.r>0.9){ctx.fillStyle=shade('#fff3f0',f);ctx.beginPath();
       ctx.arc(cxp[0]+8*Z,cxp[1]-2*Z,2.2*Z,0,TAU);ctx.fill();}}
   if(t.b==='path'){ // worn cobbles, tones close to the dirt so roads read soft
-    ctx.fillStyle=shade('#bb985f',f);
+    ctx.fillStyle=shade('#a37f52',f);
     [[-13,2],[2,-4],[14,3]].forEach((o,i)=>{if(hash(x*5+i,y*3)>0.4){
       ctx.beginPath();ctx.ellipse(cxp[0]+o[0]*Z,cxp[1]+o[1]*Z,5.5*Z,2.5*Z,0,0,TAU);ctx.fill();}});
-    ctx.fillStyle=shade('#dcc08a',f);ctx.beginPath();
+    ctx.fillStyle=shade('#c9a86a',f);ctx.beginPath();
     ctx.ellipse(cxp[0]-4*Z,cxp[1]-1*Z,3.6*Z,1.6*Z,0,0,TAU);ctx.fill();}
-  if(t.b==='sand'&&t.r>0.5){ctx.strokeStyle=shade('#d9ba7d',f);ctx.lineWidth=1.6*Z;
+  if(t.b==='sand'&&t.r>0.5){ctx.strokeStyle=shade('#c9aef2',f);ctx.lineWidth=1.6*Z;
     ctx.beginPath();ctx.moveTo(cxp[0]-14*Z,cxp[1]+2*Z);
     ctx.quadraticCurveTo(cxp[0],cxp[1]-4*Z,cxp[0]+14*Z,cxp[1]+2*Z);ctx.stroke();}
   if(t.b==='snow'){ // sparkle + wind-carved drift shadow
@@ -469,28 +469,28 @@ function drawTiles(){const s=sunLevel(),R=36;
       ctx.beginPath();ctx.arc(cxp[0]+(t.r-0.8)*60*Z,cxp[1]-2*Z,1.9*Z,0,TAU);ctx.fill();}
     if(patch>0.72){ctx.fillStyle='rgba(140,170,220,.2)';ctx.beginPath();
       ctx.ellipse(cxp[0],cxp[1]+3*Z,17*Z,6*Z,0,0,TAU);ctx.fill();}
-    // Ember Peak is a sleeping volcano: geothermal cracks glow through
-    // the snowfield, brightest at night — the slab becomes a living peak
+    // Mooncap Spire is a sleeping giant cap: spore veins glow cyan
+    // and pink through the pale crown, brightest at night
     if(dist(x,y,17,15)<16&&t.r>0.8){
       const j1=(hash(x,y*3)-0.5)*14,j2=(hash(y,x*3)-0.5)*10;
-      ctx.strokeStyle='rgba(255,122,40,'+((isNight()?0.8:0.45)+0.25*Math.sin(S.t*2.2+x*3+y))+')';
+      ctx.strokeStyle='rgba(64,224,255,'+((isNight()?0.8:0.45)+0.25*Math.sin(S.t*2.2+x*3+y))+')';
       ctx.lineWidth=2.6*Z;ctx.lineCap='round';ctx.beginPath();
       ctx.moveTo(cxp[0]+(-20+j1)*Z,cxp[1]+(5+j2)*Z);
       ctx.lineTo(cxp[0]+(-6+j2)*Z,cxp[1]-3*Z);ctx.lineTo(cxp[0]+(6+j1)*Z,cxp[1]+4*Z);
       ctx.lineTo(cxp[0]+(20+j2)*Z,cxp[1]-4*Z);ctx.stroke();
-      ctx.strokeStyle='rgba(255,190,80,.85)';ctx.lineWidth=1.2*Z;ctx.beginPath();
+      ctx.strokeStyle='rgba(255,110,199,.85)';ctx.lineWidth=1.2*Z;ctx.beginPath();
       ctx.moveTo(cxp[0]+(-6+j2)*Z,cxp[1]-3*Z);ctx.lineTo(cxp[0]+(6+j1)*Z,cxp[1]+4*Z);ctx.stroke();
-      ctx.fillStyle='rgba(255,190,80,.95)';ctx.beginPath();
+      ctx.fillStyle='rgba(255,110,199,.95)';ctx.beginPath();
       ctx.arc(cxp[0]+j2*Z,cxp[1],2.6*Z,0,TAU);ctx.fill();}}
-  if(t.b==='rock'&&t.r>0.42){ // strata cracks; near Ember Peak they glow
-    const ember=dist(x,y,17,15)<15,j1=(hash(x*3,y)-0.5)*12;
-    ctx.strokeStyle=ember?'rgba(255,122,40,'+(0.4+0.35*Math.sin(S.t*2.2+x*3+y))+')'
-                          :shade('#5d576e',f);
-    ctx.lineWidth=(ember?2.2:1.5)*Z;ctx.lineCap='round';ctx.beginPath();
+  if(t.b==='rock'&&t.r>0.42){ // strata cracks; near Mooncap Spire they glow
+    const spore=dist(x,y,17,15)<15,j1=(hash(x*3,y)-0.5)*12;
+    ctx.strokeStyle=spore?'rgba(64,224,255,'+(0.4+0.35*Math.sin(S.t*2.2+x*3+y))+')'
+                          :shade('#4c3f6e',f);
+    ctx.lineWidth=(spore?2.2:1.5)*Z;ctx.lineCap='round';ctx.beginPath();
     ctx.moveTo(cxp[0]+(-16+j1)*Z,cxp[1]+3*Z);
     ctx.lineTo(cxp[0]-4*Z,cxp[1]-2*Z);ctx.lineTo(cxp[0]+(6-j1)*Z,cxp[1]+2*Z);
     ctx.lineTo(cxp[0]+16*Z,cxp[1]-3*Z);ctx.stroke();
-    if(ember&&t.r>0.85){ctx.fillStyle='rgba(255,170,60,.9)';ctx.beginPath();
+    if(spore&&t.r>0.85){ctx.fillStyle='rgba(255,110,199,.9)';ctx.beginPath();
       ctx.arc(cxp[0]+4*Z,cxp[1],2.4*Z,0,TAU);ctx.fill();}}}}
 function shadow(x,y,r){const p=proj(x,y,groundZ(x,y)+1);
  ctx.fillStyle='rgba(20,40,30,.30)';ctx.beginPath();
@@ -544,10 +544,31 @@ function drawHouse(hx,hy,roof){shadow(hx+.5,hy+.5,44);
    t:0,life:2.4,c:'rgba(255,255,255,.55)',s:5});}
 function drawTree(t){const z=groundZ(t.x,t.y),p=shadow(t.x,t.y,20*t.s),s=0.4+0.6*sunLevel();
  const sway=Math.sin(S.t*1.3+t.x*2+t.y)*2.2*Z;
- ctx.fillStyle=shade('#6b4226',s);
+ if(!t.pine&&hash(t.x*3.1,t.y*5.7)>0.36){ // giant glowcaps tower over the understory
+  const capCols=[['#c73e8f','#e86ab8'],['#5b4bc4','#8a76e8'],['#12808c','#35c4c9'],['#e85d3d','#f78a5c']];
+  const cc=capCols[Math.floor(hash(t.y*7,t.x*3)*4)%4],k=t.s;
+  ctx.fillStyle=shade('#f2e4d8',s);ctx.beginPath(); // pale stem, flared at the foot
+  ctx.moveTo(p[0]-9*Z*k,p[1]);ctx.quadraticCurveTo(p[0]-6*Z*k,p[1]-34*Z*k,p[0]-5*Z*k+sway,p[1]-46*Z*k);
+  ctx.lineTo(p[0]+5*Z*k+sway,p[1]-46*Z*k);ctx.quadraticCurveTo(p[0]+6*Z*k,p[1]-34*Z*k,p[0]+9*Z*k,p[1]);
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle=shade('#e8d8f2',s);ctx.beginPath(); // glowing gills under the cap
+  ctx.ellipse(p[0]+sway,p[1]-46*Z*k,34*Z*k,10*Z*k,0,0,TAU);ctx.fill();
+  const glow=ctx.createRadialGradient(p[0]+sway,p[1]-52*Z*k,2,p[0]+sway,p[1]-52*Z*k,52*Z*k);
+  glow.addColorStop(0,'rgba(255,180,230,.4)');glow.addColorStop(1,'rgba(255,180,230,0)');
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(p[0]+sway,p[1]-52*Z*k,52*Z*k,0,TAU);ctx.fill();
+  ctx.fillStyle=shade(cc[0],s);ctx.beginPath(); // the cap itself
+  ctx.ellipse(p[0]+sway,p[1]-46*Z*k,36*Z*k,24*Z*k,0,Math.PI,TAU);ctx.closePath();ctx.fill();
+  ctx.fillStyle=shade(cc[1],s);ctx.beginPath();
+  ctx.ellipse(p[0]-8*Z*k+sway,p[1]-58*Z*k,20*Z*k,11*Z*k,-0.25,Math.PI,TAU);ctx.closePath();ctx.fill();
+  for(let i=0;i<6;i++){const a=hash(i,t.x*9)*Math.PI,rr=(0.25+hash(i,t.y*9)*0.65);
+   ctx.fillStyle='rgba(255,246,221,'+(0.65+0.35*Math.sin(S.t*2.4+i*1.7+t.x))+')';
+   ctx.beginPath();ctx.arc(p[0]+sway+Math.cos(a)*30*Z*k*rr,p[1]-46*Z*k-Math.sin(a)*19*Z*k*rr,
+    (2.6+hash(i,t.x)*2.6)*Z*k,0,TAU);ctx.fill();}
+  return;}
+ ctx.fillStyle=shade('#4a3560',s);
  ctx.fillRect(p[0]-3.4*Z*t.s,p[1]-30*Z*t.s,6.8*Z*t.s,30*Z*t.s);
  if(t.pine){for(let i=0;i<3;i++){const w=(34-i*8)*Z*t.s,yy=p[1]-(26+i*22)*Z*t.s;
-   ctx.fillStyle=shade(i%2?'#1f6b46':'#27875a',s);ctx.beginPath();
+   ctx.fillStyle=shade(i%2?'#1f5c6e':'#2a7d8c',s);ctx.beginPath();
    ctx.moveTo(p[0]-w/2+sway*(i+1)/3,yy);ctx.lineTo(p[0]+w/2+sway*(i+1)/3,yy);
    ctx.lineTo(p[0]+sway*(i+1)/3,yy-30*Z*t.s);ctx.closePath();ctx.fill();
    if(t.snowy||t.y<30){ctx.fillStyle=shade('#eef4fb',s);ctx.beginPath(); // snow resting on each tier
@@ -557,7 +578,7 @@ function drawTree(t){const z=groundZ(t.x,t.y),p=shadow(t.x,t.y,20*t.s),s=0.4+0.6
  else{const kind=hash(t.x*7,t.y*3); // mostly green; autumn/blossom are accents
   const cols=kind>0.93?['#c96a2c','#e08a3d','#f0a856']
             :kind>0.87?['#d97ba6','#eda4c4','#f7c6da']
-            :['#2e7d46','#3f9e57','#57b86a'];
+            :['#1f7d6b','#2a9e7d','#3fc98f'];
   [[0,-58,26],[-17,-44,19],[17,-44,19],[0,-38,22]].forEach((c,i)=>{
    ctx.fillStyle=shade(cols[i%3],s);ctx.beginPath();
    ctx.arc(p[0]+c[0]*Z*t.s+sway,p[1]+c[1]*Z*t.s,c[2]*Z*t.s,0,TAU);ctx.fill();});
@@ -568,7 +589,7 @@ function drawTree(t){const z=groundZ(t.x,t.y),p=shadow(t.x,t.y,20*t.s),s=0.4+0.6
     ctx.arc(p[0]+(hash(i,t.x)-0.5)*44*Z*t.s+sway,p[1]+(-40-hash(i,t.y)*26)*Z*t.s,3.2*Z,0,TAU);ctx.fill();}}}}
 function drawPerson(x,y,cloak,skin,hair,phase,moving,dir,opts){
  opts=opts||{};const z=groundZ(x,y),p=shadow(x,y,15*(opts.scale||1));
- const k=opts.scale||1; // Pip is small, Warden Ash towers — silhouettes differ
+ const k=opts.scale||1; // Moth is small, Warden Vesper towers — silhouettes differ
  if(k!==1){ctx.save();ctx.translate(p[0],p[1]);ctx.scale(k,k);ctx.translate(-p[0],-p[1]);}
  const bob=moving?Math.abs(Math.sin(phase))*4*Z:Math.sin(S.t*2+x)*1.2*Z;
  const leg=moving?Math.sin(phase)*9*Z:0,s=0.45+0.55*sunLevel();
@@ -581,7 +602,7 @@ function drawPerson(x,y,cloak,skin,hair,phase,moving,dir,opts){
  ctx.quadraticCurveTo(p[0]+11*Z,p[1]-46*Z-bob,p[0]+13*Z,p[1]-16*Z-bob);
  ctx.quadraticCurveTo(p[0],p[1]-10*Z-bob,p[0]-13*Z,p[1]-16*Z-bob);ctx.fill();
  ctx.fillStyle=shade(cloak,s*1.25);ctx.fillRect(p[0]-10*Z,p[1]-34*Z-bob,20*Z,5*Z); // belt sash
- if(opts.apron){ctx.fillStyle=shade('#fdf6e3',s);ctx.beginPath(); // Tomas's flour-dusted apron
+ if(opts.apron){ctx.fillStyle=shade('#fdf6e3',s);ctx.beginPath(); // Bram's flour-dusted apron
   ctx.moveTo(p[0]-8*Z,p[1]-44*Z-bob);ctx.lineTo(p[0]+8*Z,p[1]-44*Z-bob);
   ctx.lineTo(p[0]+10*Z,p[1]-15*Z-bob);ctx.lineTo(p[0]-10*Z,p[1]-15*Z-bob);
   ctx.closePath();ctx.fill();
@@ -653,7 +674,7 @@ function drawPerson(x,y,cloak,skin,hair,phase,moving,dir,opts){
    ctx.strokeStyle=shade('#5c3d22',s);ctx.lineWidth=2*Z;
    ctx.beginPath();ctx.arc(p[0]-5*Z,hy+1*Z,4.4*Z,0,TAU);ctx.stroke();
    ctx.beginPath();ctx.arc(p[0]+5*Z,hy+1*Z,4.4*Z,0,TAU);ctx.stroke();}
- if(opts.lantern){ // Wren carries the village lantern everywhere
+ if(opts.lantern){ // Noa carries a spore lantern everywhere
    const lx=p[0]-16*Z,ly=p[1]-22*Z-bob+Math.sin(S.t*3.2)*2*Z;
    const g=ctx.createRadialGradient(lx,ly,2,lx,ly,(isNight()?64:34)*Z);
    g.addColorStop(0,'rgba(255,205,90,.75)');g.addColorStop(1,'rgba(255,205,90,0)');
@@ -687,7 +708,7 @@ function drawCart(v){const z=groundZ(v.x,v.y),p=shadow(v.x,v.y,34),s=0.45+0.55*s
  ctx.strokeStyle=shade('#6b4226',s);ctx.lineWidth=4*Z;ctx.beginPath();
  rail.forEach((c,i)=>i?ctx.lineTo(c[0],c[1]):ctx.moveTo(c[0],c[1]));ctx.closePath();ctx.stroke();
  rail.forEach((c,i)=>{ctx.beginPath();ctx.moveTo(bed[i][0],bed[i][1]);ctx.lineTo(c[0],c[1]);ctx.stroke();});
- // solar sail
+ // firefly sail
  const mast=corner(-0.2,0,98),mbase=corner(-0.2,0,18);
  ctx.strokeStyle=shade('#5c3d22',s);ctx.lineWidth=4*Z;
  ctx.beginPath();ctx.moveTo(mbase[0],mbase[1]);ctx.lineTo(mast[0],mast[1]);ctx.stroke();
@@ -698,7 +719,7 @@ function drawCart(v){const z=groundZ(v.x,v.y),p=shadow(v.x,v.y,34),s=0.45+0.55*s
  ctx.moveTo(sailA[0],sailA[1]);ctx.lineTo(sailB[0],sailB[1]);ctx.lineTo(sailC[0],sailC[1]);
  ctx.closePath();ctx.fill();
  ctx.strokeStyle=shade('#b3541e',s);ctx.lineWidth=2*Z;ctx.stroke();
- // sun emblem stitched into the solar sail, drinking the light
+ // firefly emblem stitched into the sail, drinking the dusk
  const sun=[(sailA[0]+sailB[0]+sailC[0])/3,(sailA[1]+sailB[1]+sailC[1])/3];
  ctx.strokeStyle=shade('#fff3c4',s);ctx.lineWidth=2.6*Z;ctx.beginPath();
  for(let i=0;i<8;i++){const a=i/8*TAU+S.t*0.3;
@@ -749,7 +770,7 @@ function drawSkiff(v){const bobZ=Math.sin(S.t*2.2)*2.4;
  ctx.moveTo(sA[0],sA[1]);ctx.lineTo(sB[0],sB[1]);
  ctx.quadraticCurveTo((sB[0]+sC[0])/2+14*Z,(sB[1]+sC[1])/2,sC[0],sC[1]);ctx.closePath();ctx.fill();
  ctx.strokeStyle=shade('#c9a86a',s);ctx.lineWidth=2*Z;ctx.stroke();
- // golden bell painted on the sail — the skiff sails under the bell's sign
+ // pink cap painted on the sail — the skiff sails under the Heartcap's sign
  const bx=(sA[0]+sB[0]+sC[0])/3+4*Z,by=(sA[1]+sB[1]+sC[1])/3;
  ctx.fillStyle=shade('#f7b731',s);ctx.beginPath();
  ctx.moveTo(bx-11*Z,by+10*Z);ctx.quadraticCurveTo(bx-9*Z,by-12*Z,bx,by-14*Z);
@@ -767,7 +788,7 @@ function drawSkiff(v){const bobZ=Math.sin(S.t*2.2)*2.4;
  ctx.beginPath();ctx.arc(lp[0],lp[1],6*Z,0,TAU);ctx.fill();
  return p;}
 function drawStructure(kind,x,y){const z=groundZ(x,y),s=0.45+0.55*sunLevel();
- if(kind==='windmill'){shadow(x,y,40);isoBox(x,y,1.7,1.7,86,'#f3e2c2','#b8552f');
+ if(kind==='windmill'){shadow(x,y,40);isoBox(x,y,1.7,1.7,86,'#f3e2c2','#7d3c98');
   const hub=proj(x,y+0.95,z+96);
   ctx.strokeStyle=shade('#7a5228',s);ctx.lineWidth=5*Z;
   for(let i=0;i<4;i++){const a=S.t*0.55+i*Math.PI/2;
@@ -778,22 +799,22 @@ function drawStructure(kind,x,y){const z=groundZ(x,y),s=0.45+0.55*sunLevel();
    ctx.lineTo(hub[0]+Math.cos(a)*22*Z,hub[1]+Math.sin(a)*22*Z);ctx.closePath();ctx.fill();}
   ctx.fillStyle='#e2483d';ctx.beginPath();ctx.arc(hub[0],hub[1],7*Z,0,TAU);ctx.fill();}
  if(kind==='bell'||kind==='shrine'){shadow(x,y,42);
-  const stone=kind==='bell'?'#9db4c6':'#c6a29d';
+  const stone=kind==='bell'?'#a58fd0':'#8a76b8';
   [[-0.85,-0.85],[0.85,-0.85],[0.85,0.85],[-0.85,0.85]].forEach(c=>{
    const a=proj(x+c[0],y+c[1],z),b=proj(x+c[0],y+c[1],z+74);
    ctx.strokeStyle=shade(stone,s);ctx.lineWidth=11*Z;ctx.lineCap='round';
    ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();});
   const peak=proj(x,y,z+142),c1=proj(x-1.45,y+1.45,z+80),c2=proj(x+1.45,y+1.45,z+80),
         c3=proj(x+1.45,y-1.45,z+80);
-  ctx.fillStyle=shade(kind==='bell'?'#2f7d8c':'#b8552f',s);ctx.beginPath();
+  ctx.fillStyle=shade(kind==='bell'?'#c73e8f':'#5b4bc4',s);ctx.beginPath();
   ctx.moveTo(c1[0],c1[1]);ctx.lineTo(c2[0],c2[1]);ctx.lineTo(peak[0],peak[1]);ctx.closePath();ctx.fill();
-  ctx.fillStyle=shade(kind==='bell'?'#256a77':'#9c4525',s);ctx.beginPath();
+  ctx.fillStyle=shade(kind==='bell'?'#9c2b72':'#46389e',s);ctx.beginPath();
   ctx.moveTo(c2[0],c2[1]);ctx.lineTo(c3[0],c3[1]);ctx.lineTo(peak[0],peak[1]);ctx.closePath();ctx.fill();
   ctx.strokeStyle='rgba(255,240,200,.55)';ctx.lineWidth=2.4*Z;ctx.beginPath();
   ctx.moveTo(c1[0],c1[1]);ctx.lineTo(peak[0],peak[1]);ctx.lineTo(c3[0],c3[1]);
   ctx.moveTo(c2[0],c2[1]);ctx.lineTo(peak[0],peak[1]);ctx.stroke();
   ctx.fillStyle='#ffd94d';ctx.beginPath();ctx.arc(peak[0],peak[1]-7*Z,6*Z,0,TAU);ctx.fill();
-  // the great bell
+  // the great chimecap
   const bp=proj(x,y,z+62),sway=Math.sin(S.t*1.4)*3*Z;
   ctx.fillStyle=shade('#f7b731',s);ctx.beginPath();
   ctx.moveTo(bp[0]-29*Z+sway,bp[1]+19*Z);
@@ -870,7 +891,7 @@ function drawFoe(f){const z=groundZ(f.x,f.y),hop=Math.abs(Math.sin(f.phase))*9*Z
   i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
  ctx.closePath();ctx.fill();
  ctx.fillStyle=shade(belly,s);ctx.beginPath();ctx.arc(p[0],cy,16*k*Z,0,TAU);ctx.fill();
- if(f.kind==='bramble'){ctx.fillStyle=shade('#f7b731',s); // thorny crown
+ if(f.kind==='bramble'){ctx.fillStyle=shade('#f7b731',s); // spore crown
   for(let i=-2;i<=2;i++){ctx.beginPath();
    ctx.moveTo(p[0]+i*9*Z-4*Z,cy-24*k*Z);ctx.lineTo(p[0]+i*9*Z,cy-38*k*Z);
    ctx.lineTo(p[0]+i*9*Z+4*Z,cy-24*k*Z);ctx.closePath();ctx.fill();}}
@@ -1000,7 +1021,7 @@ function drawWorld(){
    ctx.restore();ctx.globalAlpha=1;});
  ents.sort((a,b)=>a.k-b.k);for(const e of ents)e.fn();
  // living air: butterflies over the flowers by day, a bird flock crossing
- // the vale — pure ambience, no collision, they never block a quest
+ // the forest — pure ambience, no collision, they never block a quest
  if(!isNight())for(let i=0;i<9;i++){
    const bx=camX+Math.sin(S.t*0.23+i*2.4)*15+Math.sin(S.t*1.7+i*5)*1.6;
    const by=camY+Math.cos(S.t*0.19+i*1.9)*11+Math.cos(S.t*2.1+i*3)*1.4;
@@ -1011,6 +1032,13 @@ function drawWorld(){
    ctx.beginPath();ctx.ellipse(p[0]-5*Z,p[1],(3+5*flap)*Z,4.4*Z,-0.5,0,TAU);ctx.fill();
    ctx.beginPath();ctx.ellipse(p[0]+5*Z,p[1],(3+5*flap)*Z,4.4*Z,0.5,0,TAU);ctx.fill();
    ctx.fillStyle='#3a2c1c';ctx.fillRect(p[0]-1.2*Z,p[1]-4*Z,2.4*Z,8*Z);}
+ for(let i=0;i<42;i++){ // spore motes drift through the whole forest, day and night
+   const mx=camX+Math.sin(S.t*0.11+i*2.39)*17+Math.sin(S.t*0.7+i*5.1)*1.8;
+   const my=camY+Math.cos(S.t*0.09+i*1.71)*13+Math.cos(S.t*0.6+i*3.3)*1.5;
+   const p=proj(mx,my,groundZ(mx,my)+18+((i*37)%46)+Math.sin(S.t*1.3+i)*6);
+   ctx.fillStyle=i%3?'rgba(120,240,255,'+(0.35+0.4*Math.abs(Math.sin(S.t*1.8+i)))+')'
+                    :'rgba(255,150,220,'+(0.35+0.4*Math.abs(Math.cos(S.t*1.5+i)))+')';
+   ctx.beginPath();ctx.arc(p[0],p[1],(1.6+(i%3))*Z,0,TAU);ctx.fill();}
  for(let i=0;i<7;i++){ // distant flock, V formation drifting east
    const fx=((S.t*14+i*46)%(W+320))-160,fy=H*0.13+Math.abs(i-3)*15+Math.sin(S.t*2+i)*4;
    const flap=Math.sin(S.t*7+i*1.3)*6;
@@ -1031,7 +1059,7 @@ function drawWorld(){
  // golden-hour wash at dawn/dusk, night wash after, then vignette
  const s=sunLevel();
  const dusk=clamp(1-Math.abs(S.dayT-0.72)/0.1,0,1)+clamp(1-Math.abs(S.dayT-0.29)/0.08,0,1);
- if(tileAt(S.px,S.py).h>6.5)for(let i=0;i<110;i++){ // snowfall on the high peak
+ if(tileAt(S.px,S.py).h>6.5)for(let i=0;i<110;i++){ // sporefall on the high spire
    const fx=(hash(i,17)*W+S.t*(18+i%5*7)+Math.sin(S.t*1.6+i)*22)%W;
    const fy=(hash(i,23)*H+S.t*(42+i%7*9))%H;
    ctx.fillStyle='rgba(255,255,255,'+(0.35+0.5*hash(i,31))+')';
@@ -1084,14 +1112,14 @@ function drawMinimap(x,y,size,labels){panel(x-8,y-8,size+16,size+16,16);
  ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
  ctx.restore();
  ctx.fillStyle='#ffe9a8';ctx.font='bold 12px Georgia';ctx.textAlign='left';
- ctx.fillText('EMBERVALE',x+2,y-13);}
+ ctx.fillText('SPORELIGHT',x+2,y-13);}
 function nearestPlace(){let best=LANDMARKS[0],bd=1e9;
  for(const l of LANDMARKS){const d=dist(S.px,S.py,l.x,l.y);if(d<bd){bd=d;best=l;}}
- return bd<11?best.name:'The Wilds of Embervale';}
+ return bd<11?best.name:'The Wilds of Sporelight';}
 function dayLabel(){const d=S.dayT;
  return d<0.22?'Night':d<0.34?'Dawn':d<0.62?'Morning':d<0.72?'Afternoon':d<0.8?'Dusk':'Night';}
 function drawHUD(){if(S.mode==='title')return;
- // vitals — one slim ribbon, the vale gets the screen back
+ // vitals — one slim ribbon, the forest gets the screen back
  panel(12,12,196,52,13);
  ctx.textAlign='left';ctx.font='16px Georgia';
  for(let i=0;i<S.maxhp;i++){ctx.fillStyle=i<S.hp?'#ff5d73':'rgba(255,255,255,.25)';
@@ -1124,11 +1152,11 @@ function drawHUD(){if(S.mode==='title')return;
  // interact prompt
  if(S.mode==='play'&&!S.dialog){let hint=null;
   if(S.ride)hint='E — step off the '+S.ride;
-  else if(near(S.cart.x,S.cart.y,2.2))hint='E — drive the solar cart';
-  else if(near(S.skiff.x,S.skiff.y,2.4))hint='E — sail the river skiff';
+  else if(near(S.cart.x,S.cart.y,2.2))hint='E — drive the firefly beetle-cart';
+  else if(near(S.skiff.x,S.skiff.y,2.4))hint='E — sail the lily skiff';
   else for(const n of S.npcs)if(near(n.x,n.y,2.1)){hint='E — talk to '+n.name;break;}
-  if(!hint&&S.quest===4&&near(LM.bell.x,LM.bell.y,3.2))hint='E — RING THE SUNKEN BELL';
-  if(!hint&&S.quest===5&&near(LM.peak.x,LM.peak.y,3.4))hint='E — RING THE SHRINE BELL';
+  if(!hint&&S.quest===4&&near(LM.bell.x,LM.bell.y,3.2))hint='E — WAKE THE HEARTCAP';
+  if(!hint&&S.quest===5&&near(LM.peak.x,LM.peak.y,3.4))hint='E — RING THE SPIRE CHIME';
   if(hint){ctx.font='bold 15px Georgia';
    const wdt=ctx.measureText(hint).width+36;
    panel(W/2-wdt/2,H-86,wdt,34,17);ctx.textAlign='center';
@@ -1143,7 +1171,7 @@ function drawHUD(){if(S.mode==='title')return;
   ctx.beginPath();ctx.roundRect(W/2-bw/2,by,bw,76,18);ctx.fill();
   ctx.strokeStyle='rgba(255,217,119,.65)';ctx.lineWidth=1.6;ctx.stroke();
   const tg=ctx.createLinearGradient(0,by+8,0,by+48);
-  tg.addColorStop(0,'#fff3c4');tg.addColorStop(0.6,'#ffd94d');tg.addColorStop(1,'#e8871e');
+  tg.addColorStop(0,'#ffe3f4');tg.addColorStop(0.6,'#ff8fd0');tg.addColorStop(1,'#8a5cf6');
   ctx.fillStyle=tg;ctx.fillText(S.banner[0],W/2,by+42);
   ctx.font='italic 16.5px Georgia';ctx.fillStyle='#ffe9a8';
   ctx.fillText(S.banner[1],W/2,by+66);ctx.restore();}
@@ -1169,10 +1197,10 @@ function bigTitle(sub,lines,foot){
  g.addColorStop(1,'rgba(8,24,42,.78)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  ctx.textAlign='center';
  ctx.fillStyle='rgba(0,0,0,.45)';ctx.font='bold 92px Georgia';
- ctx.fillText('EMBERVALE',W/2+4,H*0.3+4);
+ ctx.fillText('SPORELIGHT',W/2+4,H*0.3+4);
  const tg=ctx.createLinearGradient(0,H*0.3-84,0,H*0.3+8);
- tg.addColorStop(0,'#fff3c4');tg.addColorStop(0.55,'#ffd94d');tg.addColorStop(1,'#e8871e');
- ctx.fillStyle=tg;ctx.fillText('EMBERVALE',W/2,H*0.3);
+ tg.addColorStop(0,'#ffe3f4');tg.addColorStop(0.55,'#ff8fd0');tg.addColorStop(1,'#8a5cf6');
+ ctx.fillStyle=tg;ctx.fillText('SPORELIGHT',W/2,H*0.3);
  ctx.fillStyle='#fff6dd';ctx.font='italic 27px Georgia';
  ctx.fillText(sub,W/2,H*0.3+44);
  ctx.font='17.5px Georgia';ctx.fillStyle='#e8f2f8';
@@ -1181,53 +1209,53 @@ function bigTitle(sub,lines,foot){
  ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle='#ffe9a8';
  ctx.font='bold 24px Georgia';ctx.fillText(foot,W/2,H*0.86);ctx.restore();}
 function drawOverlays(){
- if(S.mode==='title')bigTitle('— The Sunken Bell —',
-  ['One valley, crossed three ways: on foot, by solar cart, by river skiff.',
-   'Six quests · eight landmarks · thorn sprites · twelve star shards · a living day',
+ if(S.mode==='title')bigTitle('— The Forest That Woke at Dusk —',
+  ['One glowing forest, crossed three ways: on foot, by beetle-cart, by lily skiff.',
+   'Six quests · eight landmarks · bramble imps · twelve moon spores · a living dusk',
    'WASD move · Shift run · E talk / ride / sail · Space swing · M map'],
   '▶  Press ENTER or click to begin the crossing');
- if(S.mode==='win')bigTitle('♪  The Festival of Embers  ♪',
-  ['Both bells ring. Lanterns rise over the vale, and every road home is lit.',
+ if(S.mode==='win')bigTitle('♪  The Night of a Thousand Caps  ♪',
+  ['Heartcap and spire chime together. A thousand caps bloom, and every path home glows.',
    'Time '+Math.floor(S.playT/60)+'m '+Math.floor(S.playT%60)+'s · coins '+S.coins+
-    ' · star shards '+S.shards+'/12 · thorn sprites bested '+S.kills,
-   'Keep roaming for the remaining shards — the vale is yours.'],
+    ' · moon spores '+S.shards+'/12 · bramble imps bested '+S.kills,
+   'Keep roaming for the remaining moon spores — the forest is yours.'],
   'Press M for the map · P to pause · R (in pause) to start anew');
  if(S.mode==='map'){ctx.fillStyle='rgba(8,22,38,.82)';ctx.fillRect(0,0,W,H);
   const size=Math.min(H-170,W-360);
   ctx.textAlign='center';ctx.fillStyle='#fff6dd';ctx.font='bold 34px Georgia';
-  ctx.fillText('Map of Embervale',W/2,58);
+  ctx.fillText('Map of Sporelight',W/2,58);
   ctx.font='italic 16.5px Georgia';ctx.fillStyle='#cfe6f2';
-  ctx.fillText('The golden route leads to your quest. ◆ objective · ● solar cart · ● river skiff',W/2,86);
+  ctx.fillText('The golden route leads to your quest. ◆ objective · ● beetle-cart · ● lily skiff',W/2,86);
   drawMinimap(W/2-size/2,112,size,true);
   ctx.fillStyle='#ffe9a8';ctx.font='bold 16px Georgia';
-  ctx.fillText('M / Esc — back to the vale',W/2,112+size+44);}
+  ctx.fillText('M / Esc — back to the forest',W/2,112+size+44);}
  if(S.mode==='help'||S.mode==='pause'){
   ctx.fillStyle='rgba(8,22,38,.72)';ctx.fillRect(0,0,W,H);
   panel(W/2-330,H/2-238,660,476,22);ctx.textAlign='center';
   ctx.fillStyle='#ffd94d';ctx.font='bold 36px Georgia';
-  ctx.fillText(S.mode==='help'?'How to cross Embervale':'Paused',W/2,H/2-182);
+  ctx.fillText(S.mode==='help'?'How to cross Sporelight':'Paused',W/2,H/2-182);
   ctx.fillStyle='#fff6dd';ctx.font='18px Georgia';
   ['WASD / arrows — walk, drive and sail (screen-relative)',
-   'Shift — run / boost the cart / catch the wind',
-   'E — talk, drive the solar cart, sail the skiff, ring bells',
-   'Space or J — swing your blade (thorn sprites, clay pots)',
+   'Shift — run / boost the beetle-cart / catch the wind',
+   'E — talk, drive the beetle-cart, sail the skiff, wake the Heartcap',
+   'Space or J — swing your blade (bramble imps, clay pots)',
    'M — full map with the golden quest route',
-   'Follow the golden dots: village → meadow → Sky Dock →',
-   'Crystal Falls → Ember Harbor → Sunken Bell → Ember Peak.',
-   'Hearts refill when sprites drop them. Progress saves itself.',
-   'Find all 12 star shards Pip hid across the vale!']
+   'Follow the golden dots: hollow → clearing → Firefly Dock →',
+   'Prism Falls → Moonmilk Harbor → Heartcap → Mooncap Spire.',
+   'Hearts refill when imps drop them. Progress saves itself.',
+   'Find all 12 moon spores Moth hid across the forest!']
    .forEach((l,i)=>ctx.fillText(l,W/2,H/2-128+i*34));
   ctx.fillStyle='#9be7ff';ctx.font='bold 16.5px Georgia';
   ctx.fillText(S.mode==='help'?'H — close':'P / Esc — resume · R — restart the crossing',W/2,H/2+196);}}
 /* ---------- screenshot scenes (?shot=…) ---------- */
 const shot=new URLSearchParams(location.search).get('shot');
 function setupShot(name){S.mode='play';S.banner=null;S.toast=null;
- if(name==='cover'){S.px=35.6;S.py=58.2;S.dayT=0.685;S.quest=1;S.zoomMul=0.9;
+ if(name==='cover'){S.px=35.6;S.py=58.2;S.dayT=0.715;S.quest=1;S.zoomMul=0.9;
   S.cart.x=39.8;S.cart.y=56.8;S.cart.a=0.85;S.dir=1;S.face=0.7;
   S.coins=27;S.shards=2;S.petals=1;burst(36,54,26,'#ffd94d',2,36);
-  S.banner=['EMBERVALE','— The Sunken Bell —'];S.bannerT=99;}
+  S.banner=['SPORELIGHT','— The Forest That Woke at Dusk —'];S.bannerT=99;}
  if(name==='cart'){S.ride='cart';S.cart.x=50.5;S.cart.y=47.6;S.cart.a=-0.52;S.cart.v=11;
-  S.px=S.cart.x;S.py=S.cart.y;S.face=-0.52;S.dayT=0.64;S.quest=2;S.zoomMul=1.07;
+  S.px=S.cart.x;S.py=S.cart.y;S.face=-0.52;S.dayT=0.70;S.quest=2;S.zoomMul=1.07;
   S.coins=34;S.shards=4;
   for(let i=0;i<26;i++)burst(S.cart.x-Math.cos(-0.52)*(1+i*0.22),
     S.cart.y-Math.sin(-0.52)*(1+i*0.22),1,'#e8d9b0',0.5,12);}
@@ -1241,7 +1269,7 @@ function setupShot(name){S.mode='play';S.banner=null;S.toast=null;
   for(let i=0;i<40;i++)S.parts.push({x:S.px+(hash(i,3)-0.5)*26,y:S.py+(hash(i,7)-0.5)*26,
     z:10+hash(i,11)*40,vx:0.2,vy:0,vz:2,t:0,life:9,c:'#ffe98a',s:2.4});}
  camX=S.px;camY=S.py;S.t=14.25;
- document.getElementById('status').textContent='Embervale scene '+name;}
+ document.getElementById('status').textContent='Sporelight scene '+name;}
 if(shot)setupShot(shot);
 /* ---------- main loop ---------- */
 let last=performance.now();

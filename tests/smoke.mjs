@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const out = mkdtempSync(join(tmpdir(), 'embervale-'));
+const out = mkdtempSync(join(tmpdir(), 'sporelight-'));
 execFileSync('node', [join(root, 'main.ts')], {
   env: { ...process.env, MAKEFUN_OUTPUT_DIR: out }, stdio: 'pipe',
 });
@@ -21,7 +21,7 @@ for (const s of shots) {
 }
 const html = readFileSync(join(root, 'game', 'index.html'), 'utf8');
 if (/https?:\/\//.test(html)) throw new Error('game references the network');
-for (const needle of ['EMBERVALE', 'Sunken Bell', 'solar cart', 'skiff',
+for (const needle of ['SPORELIGHT', 'Heartcap', 'beetle-cart', 'lily skiff',
                       'QUESTS', 'LANDMARKS', 'drawMinimap', 'shot']) {
   if (!html.includes(needle)) throw new Error('missing: ' + needle);
 }
