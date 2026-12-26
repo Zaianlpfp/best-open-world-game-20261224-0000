@@ -34,7 +34,16 @@ plank bridges over a river that flows into Moonmilk Lake.
 - **Giant glowcap mushrooms** tower over the understory — magenta, violet,
   teal and coral caps with luminous gills and pulsing spots — among
   violet-teal conifers, while **spore motes drift through the air** day and
-  night and fireflies rise at dusk
+  night and fireflies rise at dusk. Eight **colossal elder caps**, three
+  storeys tall with a lantern-lit door and round window in the stem and
+  glow-orbs hung from the rim, give every valley a skyline; the
+  **Heartcap herself** — a colossal rose cap with a pulsing heart spot —
+  towers over her isle pavilion, and **Mooncap Spire** is a violet crystal
+  fang with cyan-lit facets and moon shards orbiting its tip
+- The **beetle-cart is a beetle**: an iridescent teal-to-violet shell with
+  firefly spots, six paddling legs, gauze wings, and lantern antennae,
+  harnessed ahead of its bed and wing-sail. The **lily skiff** rides a
+  living lily pad under a pink petal sail, a lotus in full bloom on her bow
 - **Three ways to travel** — walk/run with stamina, drive the firefly
   beetle-cart (boost with Shift), sail the lily skiff up the river and across
   the lake; each vehicle has its own physics, wake/dust trail and terrain rules
